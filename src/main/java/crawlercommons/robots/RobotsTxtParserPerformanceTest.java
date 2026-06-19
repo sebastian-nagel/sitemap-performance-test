@@ -22,7 +22,10 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
+import java.util.TreeMap;
 
 import org.netpreserve.jwarc.WarcRecord;
 import org.netpreserve.jwarc.WarcResponse;
@@ -84,6 +87,7 @@ public class RobotsTxtParserPerformanceTest extends WarcTestProcessor {
         int allowedPartial = 0;
         int hasSitemaps = 0;
         int numSitemaps = 0;
+        Map<RobotsExtension, Integer> extensions = new TreeMap<>();
 
         public void countRules(BaseRobotRules rules) {
             List<RobotRule> rulesList = null;
@@ -108,6 +112,7 @@ public class RobotsTxtParserPerformanceTest extends WarcTestProcessor {
                 hasSitemaps += 1;
                 numSitemaps += sitemaps.size();
             }
+            rules.getExtensions().keySet().forEach(x -> extensions.put(x, extensions.getOrDefault(x, 0) + 1));
         }
 
         @Override
@@ -119,6 +124,9 @@ public class RobotsTxtParserPerformanceTest extends WarcTestProcessor {
             log.info("{}\t{}\trobots.txt allowed partial", f(allowedPartial), fPercent(allowedPartial, processed));
             log.info("{}\t{}\trobots.txt with sitemaps", f(hasSitemaps), fPercent(hasSitemaps, processed));
             log.info("{}\ttotal number of sitemap URLs found", f(numSitemaps));
+            for (Entry<RobotsExtension, Integer> e : extensions.entrySet()) {
+                log.info("{}\t{}\trobots.txt extensions {}", f(e.getValue()), fPercent(e.getValue(), processed), e.getKey());
+            }
         }
     }
 
@@ -212,6 +220,8 @@ public class RobotsTxtParserPerformanceTest extends WarcTestProcessor {
             test.robotNames = Set.of();
         }
         BaseRobotsParser parser = new SimpleRobotRulesParser();
+        ((SimpleRobotRulesParser) parser).enableAllExtensions();
+
         LOG.info("Parsing robots.txt files for user-agent \"{}\" ({}) using {} (crawler-commons v{})", robotName, test.robotNames, parser.getClass(), crawlercommons.CrawlerCommons.getVersion());
 
         test.run(parser, args);
